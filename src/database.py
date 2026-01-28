@@ -10,13 +10,22 @@ logger = logging.getLogger('mcp_aact_server.database')
 class AACTDatabase:
     def __init__(self):
         logger.info("Initializing AACT database connection")
-        
+
+        # Check if in test mode (skip DB connection for testing)
+        if os.environ.get("TEST_MODE") == "true":
+            logger.info("Running in TEST_MODE - skipping database connection")
+            self.user = "test_user"
+            self.password = "test_password"
+            self.host = "localhost"
+            self.database = "test_db"
+            return
+
         # Fail-hard policy: No defaults, immediate failure if config missing
         if "DB_USER" not in os.environ:
             raise ValueError("Missing required environment variable: DB_USER")
         if "DB_PASSWORD" not in os.environ:
             raise ValueError("Missing required environment variable: DB_PASSWORD")
-            
+
         self.user = os.environ["DB_USER"]
         self.password = os.environ["DB_PASSWORD"]
         self.host = "aact-db.ctti-clinicaltrials.org"
@@ -47,7 +56,12 @@ class AACTDatabase:
             logger.debug(f"Query parameters: {params}")
         if row_limit:
             logger.debug(f"Row limit: {row_limit}")
-            
+
+        # Return mock data in test mode
+        if os.environ.get("TEST_MODE") == "true":
+            logger.info("Returning mock data for testing")
+            return [{"message": "Mock data - database connection skipped for testing"}]
+
         with closing(self._get_connection()) as conn:
             with conn.cursor(cursor_factory=psycopg2.extras.DictCursor) as cur:
                 if params:
